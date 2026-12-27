@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cata paired observations, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "exploratory", "host", "mode", "timeout_ms", "fixture", "base_revision", "head_revision", "base_model", "head_model", "trials", "base", "head", "valid", "reason", "ratio", "end_to_end_ratio"],
+  "properties": {
+    "version": {"const": 1},
+    "exploratory": {"const": true},
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kernel", "arch", "compiler", "affinity"],
+      "properties": {
+        "kernel": {"type": "string", "minLength": 1},
+        "arch": {"type": "string", "minLength": 1},
+        "compiler": {"type": "string", "minLength": 1},
+        "affinity": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/count"}}
+      }
+    },
+    "mode": {"enum": ["delay-100ms", "line", "probe"]},
+    "timeout_ms": {"type": "integer", "minimum": 1, "maximum": 3600000},
+    "fixture": {"$ref": "#/$defs/digest"},
+    "base_revision": {"$ref": "#/$defs/revision"},
+    "head_revision": {"$ref": "#/$defs/revision"},
+    "base_model": {"$ref": "#/$defs/digest"},
+    "head_model": {"$ref": "#/$defs/digest"},
+    "trials": {"type": "array", "minItems": 14, "maxItems": 14, "items": {"$ref": "#/$defs/trial"}},
+    "base": {"$ref": "#/$defs/summary"},
+    "head": {"$ref": "#/$defs/summary"},
+    "valid": {"type": "boolean"},
+    "reason": {"enum": [null, "base_absent", "model_mismatch", "work_mismatch", "inconsistent_base", "timeout", "failed", "missing_completion", "malformed", "wrong_output"]},
+    "ratio": {"type": ["number", "null"], "exclusiveMinimum": 0},
+    "end_to_end_ratio": {"type": ["number", "null"], "exclusiveMinimum": 0}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"reason": {"type": "null"}}},
+      "then": {"properties": {"valid": {"const": true}, "ratio": {"type": "number"}, "end_to_end_ratio": {"type": "number"}}},
+      "else": {"properties": {"ratio": {"type": "null"}, "end_to_end_ratio": {"type": "null"}}}
+    },
+    {
+      "if": {"properties": {"valid": {"const": true}}},
+      "then": {"properties": {
+        "reason": {"enum": [null, "base_absent"]},
+        "trials": {"items": {"properties": {"status": {"enum": ["completed", "absent"]}}}},
+        "head": {"properties": {"completed": {"const": 6}}}
+      }},
+      "else": {"properties": {"reason": {"not": {"enum": [null, "base_absent"]}}}}
+    },
+    {
+      "if": {"properties": {"mode": {"const": "delay-100ms"}}},
+      "then": {"properties": {"fixture": {"type": "null"}, "base_revision": {"type": "null"}, "head_revision": {"type": "null"}}},
+      "else": {"properties": {"fixture": {"type": "string"}, "base_revision": {"type": "string"}, "head_revision": {"type": "string"}}}
+    }
+  ],
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "optionalCount": {"type": ["integer", "null"], "minimum": 0},
+    "revision": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+    "digest": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+    "range": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["min", "median", "max"],
+      "properties": {
+        "min": {"type": "number", "minimum": 0},
+        "median": {"type": "number", "minimum": 0},
+        "max": {"type": "number", "minimum": 0}
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attempted", "completed", "failed", "timeouts", "absent", "useful_work", "reported_retries", "action_ms", "end_to_end_ms", "absence_ms"],
+      "properties": {
+        "attempted": {"const": 6},
+        "completed": {"type": "integer", "minimum": 0, "maximum": 6},
+        "failed": {"type": "integer", "minimum": 0, "maximum": 6},
+        "timeouts": {"type": "integer", "minimum": 0, "maximum": 6},
+        "absent": {"type": "integer", "minimum": 0, "maximum": 6},
+        "useful_work": {"$ref": "#/$defs/count"},
+        "reported_retries": {"$ref": "#/$defs/count"},
+        "action_ms": {"$ref": "#/$defs/range"},
+        "end_to_end_ms": {"$ref": "#/$defs/range"},
+        "absence_ms": {"$ref": "#/$defs/range"}
+      }
+    },
+    "child": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["exit_code", "signal", "user_us", "system_us", "cpu_cores", "max_rss_kib"],
+      "properties": {
+        "exit_code": {"$ref": "#/$defs/optionalCount"},
+        "signal": {"$ref": "#/$defs/optionalCount"},
+        "user_us": {"$ref": "#/$defs/count"},
+        "system_us": {"$ref": "#/$defs/count"},
+        "cpu_cores": {"type": "number", "minimum": 0},
+        "max_rss_kib": {"$ref": "#/$defs/count"}
+      },
+      "oneOf": [
+        {"type": "object", "properties": {"exit_code": {"type": "integer"}, "signal": {"type": "null"}}},
+        {"type": "object", "properties": {"exit_code": {"type": "null"}, "signal": {"type": "integer"}}},
+        {"type": "null"}
+      ]
+    },
+    "trial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["side", "warmup", "status", "load1", "launch_ns", "submit_ns", "response_ns", "finish_ns", "end_to_end_ms", "action_ms", "useful_work", "retries", "child"],
+      "properties": {
+        "side": {"enum": ["base", "head"]},
+        "warmup": {"type": "boolean"},
+        "status": {"enum": ["completed", "absent", "timeout", "failed", "missing_completion", "malformed", "wrong_output"]},
+        "load1": {"type": "number", "minimum": 0},
+        "launch_ns": {"$ref": "#/$defs/count"},
+        "submit_ns": {"$ref": "#/$defs/optionalCount"},
+        "response_ns": {"$ref": "#/$defs/optionalCount"},
+        "finish_ns": {"$ref": "#/$defs/count"},
+        "end_to_end_ms": {"type": "number", "minimum": 0},
+        "action_ms": {"type": ["number", "null"], "minimum": 0},
+        "useful_work": {"$ref": "#/$defs/count"},
+        "retries": {"$ref": "#/$defs/optionalCount"},
+        "child": {"$ref": "#/$defs/child"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "completed"}}},
+          "then": {"properties": {
+            "submit_ns": {"type": "integer"}, "response_ns": {"type": "integer"},
+            "action_ms": {"type": "number"}, "useful_work": {"minimum": 1},
+            "child": {"properties": {"exit_code": {"const": 0}}}
+          }},
+          "else": {"properties": {"action_ms": {"type": "null"}, "useful_work": {"const": 0}}}
+        },
+        {
+          "if": {"properties": {"status": {"const": "absent"}}},
+          "then": {"properties": {"side": {"const": "base"}, "child": {"type": "null"}, "submit_ns": {"type": "null"}, "response_ns": {"type": "null"}}},
+          "else": {"properties": {"child": {"type": "object"}}}
+        }
+      ]
+    }
+  }
+}
