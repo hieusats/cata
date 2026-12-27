@@ -1,0 +1,54 @@
+name: Release checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Cata GCC Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Build and run the native smoke test
+        run: |
+          env -i PATH=/usr/bin:/bin cmake --preset gcc-release
+          env -i PATH=/usr/bin:/bin cmake --build --preset gcc-release --target smoke
+          env -i PATH=/usr/bin:/bin ctest --preset gcc-release -L '^C004$' --output-on-failure
+
+  reproduce:
+    name: Cata reproducibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Compare two clean GCC Release builds
+        run: env -i PATH=/usr/bin:/bin cmake -P cmake/Reproduce.cmake
+
+  ready:
+    name: Cata release readiness
+    needs: [native, reproduce]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Require every release job to succeed
+        env:
+          CATA_NEEDS: ${{ toJSON(needs) }}
+        run: env -i PATH=/usr/bin:/bin CATA_NEEDS="$CATA_NEEDS" cmake -DCATA_MODE=ready -P cmake/Reproduce.cmake
