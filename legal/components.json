@@ -1,0 +1,40 @@
+{
+  "strata": {
+    "kind": "source",
+    "origin": "https://github.com/Niko1221/Strata",
+    "revision": "464a7bde8c67caf98a65a971fa8bc9856720941c",
+    "source": "terminal/strata_control/gguf_preflight.py:18-20",
+    "spdx": "MIT",
+    "distribution": "private",
+    "conditions": "Keep the Strata copyright and permission notice with this excerpt. No endorsement or rights to other components or model packs.",
+    "files": {
+      "excerpt.txt": { "sha256": "9dc43e004fef6fc9b6be5c165a91d1237e45d1a1452e2b0c56fd4f07d23d92fb" },
+      "Strata-MIT.txt": { "sha256": "949b9b0aada7476006469e58ee4ffb0e0f68c2d9137e90a356757b61a09d37f0" }
+    }
+  },
+  "apache": {
+    "kind": "generated-asset",
+    "origin": "Cata synthetic vendor fixture in tests/C002.cmake",
+    "revision": "palette-v1",
+    "source": "palette.txt",
+    "spdx": "Apache-2.0",
+    "distribution": "private",
+    "conditions": "Exercise only. Preserve the license, attribution, change record and prominent modification notice. No actual vendor or model rights granted.",
+    "files": {
+      "LICENSE": { "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30" },
+      "NOTICE": { "text": "Synthetic palette fixture. Copyright 2026 Example Vendor.\n" },
+      "CHANGES": { "text": "Cata modified palette.txt by adding blue.\n" },
+      "palette.txt": { "text": "# Modified by Cata: added blue.\nred\nblue\n" }
+    }
+  },
+  "restricted": {
+    "kind": "binary",
+    "origin": "Cata synthetic restricted model pack in tests/C002.cmake",
+    "revision": "pack-v1",
+    "source": "restricted.gguf",
+    "spdx": "LicenseRef-RestrictedPack",
+    "distribution": "metadata-only",
+    "conditions": "No permission to distribute model packs. Do not copy any payload.",
+    "files": {}
+  }
+}
