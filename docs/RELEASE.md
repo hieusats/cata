@@ -1,6 +1,8 @@
 # Release rules for operators
 
-These are operator instructions. Keep the repository and every archive private. Do not treat access, passing tests, a merge, or a private release candidate as permission to publish.
+These are operator instructions. Only `hieusats/cata` may be public. This exception supersedes only the [bootstrap plan](CATA_MASTER_PLAN.md#c001) requirement for private repository visibility. It does not authorize archive distribution or releases.
+
+Keep every archive private. Do not treat access, passing tests, a merge, or a private release candidate as permission to publish.
 
 Before publication, obtain a separate, explicit publication grant from the project operator. Also clear all applicable rights for the exact material and intended distribution. Record both decisions and their scope. Do not publish without both.
 

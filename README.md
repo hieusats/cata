@@ -1,6 +1,6 @@
 # Cata
 
-Cata contributors are building an independent C++ project for Strata users. Start with a private checkout of `hieusats/cata`. Do not copy the Strata checkout, its history, or local prototypes into Cata.
+Cata contributors are building an independent C++ project for Strata users. Start with a checkout of `hieusats/cata`. Do not copy the Strata checkout, its history, or local prototypes into Cata.
 
 ## Archive the bootstrap files
 
@@ -17,4 +17,4 @@ The first command prints the commit and creates `cata-source.tar`. Compare the l
 
 ## Get help
 
-For general support, open an issue in the private repository with the commit and steps to reproduce. For suspected leaks or vulnerabilities, use the [private reporting process](SECURITY.md).
+For general support, open an issue in `hieusats/cata` with the commit and steps to reproduce. Include only public information. For suspected leaks or vulnerabilities, use the [private reporting process](SECURITY.md).
