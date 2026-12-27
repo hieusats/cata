@@ -21,9 +21,14 @@ jobs:
           persist-credentials: false
       - name: Build and run the native smoke test
         run: |
-          env -i PATH=/usr/bin:/bin cmake --preset gcc-release
-          env -i PATH=/usr/bin:/bin cmake --build --preset gcc-release --target smoke
-          env -i PATH=/usr/bin:/bin ctest --preset gcc-release -L '^C004$' --output-on-failure
+          cmake_bin=$(command -v cmake)
+          ctest_bin=$(command -v ctest)
+          ninja_bin=$(command -v ninja)
+          gxx_bin=$(command -v g++)
+          env -i PATH=/usr/bin:/bin "$cmake_bin" --preset gcc-release \
+            -DCMAKE_MAKE_PROGRAM="$ninja_bin" -DCMAKE_CXX_COMPILER="$gxx_bin"
+          env -i PATH=/usr/bin:/bin "$cmake_bin" --build --preset gcc-release --target smoke
+          env -i PATH=/usr/bin:/bin "$ctest_bin" --preset gcc-release -L '^C004$' --output-on-failure
 
   reproduce:
     name: Cata reproducibility
@@ -35,7 +40,13 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Compare two clean GCC Release builds
-        run: env -i PATH=/usr/bin:/bin cmake -P cmake/Reproduce.cmake
+        run: |
+          cmake_bin=$(command -v cmake)
+          ninja_bin=$(command -v ninja)
+          gxx_bin=$(command -v g++)
+          env -i PATH=/usr/bin:/bin "$cmake_bin" \
+            -DCMAKE_MAKE_PROGRAM="$ninja_bin" -DCMAKE_CXX_COMPILER="$gxx_bin" \
+            -P cmake/Reproduce.cmake
 
   ready:
     name: Cata release readiness
@@ -51,4 +62,6 @@ jobs:
       - name: Require every release job to succeed
         env:
           CATA_NEEDS: ${{ toJSON(needs) }}
-        run: env -i PATH=/usr/bin:/bin CATA_NEEDS="$CATA_NEEDS" cmake -DCATA_MODE=ready -P cmake/Reproduce.cmake
+        run: |
+          cmake_bin=$(command -v cmake)
+          env -i PATH=/usr/bin:/bin CATA_NEEDS="$CATA_NEEDS" "$cmake_bin" -DCATA_MODE=ready -P cmake/Reproduce.cmake

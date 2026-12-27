@@ -26,6 +26,7 @@ function(build_release side)
     file(MAKE_DIRECTORY "${home}")
     set(clean env -i PATH=/usr/bin:/bin LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=1704067200 "HOME=${home}")
     execute_process(COMMAND ${clean} "${CMAKE_COMMAND}" --preset gcc-release -B "${build}"
+        "-DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}" "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
         -DCATA_REPRODUCE:BOOL=ON WORKING_DIRECTORY "${root}" COMMAND_ERROR_IS_FATAL ANY)
     execute_process(COMMAND ${clean} "${CMAKE_COMMAND}" --build "${build}" --target C004
         WORKING_DIRECTORY "${home}" COMMAND_ERROR_IS_FATAL ANY)
@@ -38,6 +39,8 @@ function(build_release side)
 endfunction()
 
 if(CATA_MODE STREQUAL "build")
+    find_program(CMAKE_MAKE_PROGRAM ninja REQUIRED)
+    find_program(CMAKE_CXX_COMPILER g++ REQUIRED)
     get_filename_component(root "${CMAKE_CURRENT_LIST_DIR}/.." REALPATH)
     if("${root}" MATCHES ";" OR "${CMAKE_CURRENT_BINARY_DIR}" MATCHES ";")
         message(FATAL_ERROR "Choose source and working paths without semicolons")
