@@ -1,0 +1,7 @@
+include("${PROJECT_SOURCE_DIR}/cmake/FTLC.cmake")
+set(command "${CMAKE_COMMAND}")
+if(DEFINED CATA_FTLC_INPUT)
+    list(APPEND command "-DCATA_FTLC_INPUT=${CATA_FTLC_INPUT}")
+endif()
+add_custom_target(C005 COMMAND ${command} -P "${PROJECT_SOURCE_DIR}/cmake/FTLC.cmake" VERBATIM)
+cata_module(C005 DEPENDS C004 TEST ${command} -P "${PROJECT_SOURCE_DIR}/tests/C005.cmake")
