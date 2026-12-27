@@ -1,0 +1,10 @@
+/cata-source.tar
+/.cata-tmp-*/
+/out/
+*.gguf
+*.safetensors
+*.pt
+*.pth
+weights/
+profiles/
+.env
