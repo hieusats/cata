@@ -1,0 +1,16 @@
+set(catalog "${PROJECT_SOURCE_DIR}/resources/catalog.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${catalog}"
+    "${PROJECT_SOURCE_DIR}/reference/strata.lock")
+file(READ "${catalog}" data)
+file(STRINGS "${PROJECT_SOURCE_DIR}/reference/strata.lock" pin)
+string(JSON revision GET "${data}" strata)
+if(NOT revision STREQUAL pin)
+    message(FATAL_ERROR "Catalog does not match reference/strata.lock")
+endif()
+file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/C031.inc" CONTENT [=[R"catalog(@data@)catalog"]=] @ONLY)
+add_executable(C031 "${PROJECT_SOURCE_DIR}/src/models/catalog.cpp")
+target_include_directories(C031 PRIVATE "${PROJECT_BINARY_DIR}")
+target_compile_features(C031 PRIVATE cxx_std_23)
+set_target_properties(C031 PROPERTIES OUTPUT_NAME cata-catalog CXX_EXTENSIONS OFF)
+cata_module(C031 DEPENDS C014 TEST "${CMAKE_COMMAND}"
+    "-DPROBE=$<TARGET_FILE:C031>" -P "${PROJECT_SOURCE_DIR}/tests/C031.cmake")

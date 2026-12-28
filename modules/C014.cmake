@@ -1,0 +1,13 @@
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+add_library(cata-profile-store STATIC "${PROJECT_SOURCE_DIR}/src/state/profiles.cpp")
+add_executable(C014 "${PROJECT_SOURCE_DIR}/src/state/profiles.cpp")
+foreach(target IN ITEMS cata-profile-store C014)
+    target_include_directories(${target} PUBLIC "${PROJECT_SOURCE_DIR}/include")
+    target_compile_features(${target} PUBLIC cxx_std_23)
+    target_link_libraries(${target} PRIVATE OpenSSL::Crypto)
+    set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
+endforeach()
+target_compile_definitions(C014 PRIVATE CATA_PROFILES_PROBE)
+set_target_properties(C014 PROPERTIES OUTPUT_NAME cata-profiles)
+cata_module(C014 DEPENDS C004 TEST "${CMAKE_COMMAND}"
+    "-DPROBE=$<TARGET_FILE:C014>" -P "${PROJECT_SOURCE_DIR}/tests/C014.cmake")
