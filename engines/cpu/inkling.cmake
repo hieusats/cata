@@ -1,0 +1,58 @@
+cmake_minimum_required(VERSION 3.24)
+if(NOT IS_ABSOLUTE "${work}" OR NOT IS_DIRECTORY "${work}" OR EXISTS "${work}/cpu" OR IS_SYMLINK "${work}/cpu")
+    message(FATAL_ERROR "Start with cmake -P tests/C018.cmake in a fresh private workspace")
+endif()
+get_filename_component(root "${CMAKE_CURRENT_LIST_DIR}/../.." REALPATH)
+
+if(NOT DEFINED CATA_STRATA_SOURCE AND DEFINED ENV{CATA_STRATA_SOURCE})
+    set(CATA_STRATA_SOURCE "$ENV{CATA_STRATA_SOURCE}")
+endif()
+if(DEFINED CATA_STRATA_SOURCE)
+    set(source "${CATA_STRATA_SOURCE}")
+    set(offline ON)
+else()
+    set(source "${work}/source")
+    set(offline OFF)
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}" "-DREFERENCE_CACHE=${source}" "-DOFFLINE=${offline}"
+    -P "${root}/tools/reference.cmake" COMMAND_ERROR_IS_FATAL ANY)
+file(READ "${source}/.git/HEAD" revision)
+if(NOT revision STREQUAL "464a7bde8c67caf98a65a971fa8bc9856720941c\n")
+    message(FATAL_ERROR "Inkling requires the reviewed Strata revision")
+endif()
+
+set(engine "${source}/engine")
+set(inkling "${engine}/src/inkling2")
+set(build "${work}/cpu")
+set(notices "${build}/notices")
+file(MAKE_DIRECTORY "${notices}")
+file(COPY_FILE "${source}/LICENSE" "${notices}/Strata-MIT.txt")
+foreach(component IN ITEMS ggml strata-ggml stb zstd-dec)
+    file(COPY_FILE "${engine}/third_party/${component}/LICENSE" "${notices}/${component}-LICENSE.txt")
+endforeach()
+file(COPY_FILE "${engine}/third_party/libstrix/NOTICE.md" "${notices}/libstrix-NOTICE.md")
+file(STRINGS "${inkling}/ink_gguf_loader.h" loader LIMIT_COUNT 9)
+list(SUBLIST loader 4 5 attribution)
+list(JOIN attribution "\n" attribution)
+file(STRINGS "${inkling}/ink_safetensors_loader.h" safetensors REGEX "^// MIT License")
+file(WRITE "${notices}/Inkling.txt" "ink_gguf_loader.h\n${attribution}\n\nink_safetensors_loader.h\n${safetensors}\n")
+file(READ "${source}/LICENSE" mit)
+string(REPLACE "MIT License\n\n" "MIT License\n\nCopyright (c) 2026 Peasant Smith and the Project Maya contributors\n" maya "${mit}")
+file(WRITE "${notices}/Project-Maya-MIT.txt" "${maya}")
+
+execute_process(COMMAND "${CMAKE_COMMAND}" -S "${inkling}" -B "${build}" -G Ninja
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_REQUIRE_FIND_PACKAGE_OpenMP=ON
+    COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND "${CMAKE_COMMAND}" --build "${build}" --target strata-inkling --parallel 2
+    COMMAND_ERROR_IS_FATAL ANY)
+
+function(inkling_reference ids expected)
+    file(WRITE "${work}/request" "GEN 4 temperature=0 top_k=1 seed=12345 ${ids}\nQUIT\n")
+    execute_process(COMMAND "${build}/strata-inkling" --serve --native "${build}/mini.strata" --cpu
+        --threads 2 --parallel 1 --kv-dtype fp16 --max-context 256 --draft off
+        INPUT_FILE "${work}/request" OUTPUT_VARIABLE response ERROR_VARIABLE log TIMEOUT 45 RESULT_VARIABLE code)
+    if(NOT code STREQUAL "0" OR NOT response MATCHES "^INFO [^\n]* backend=cpu [^\n]* vocab=250 [^\n]*\nREADY 256 stop hold holdb\n${expected}\n$")
+        message(FATAL_ERROR "Unexpected reference reply. Exit ${code}, stdout [${response}], stderr [${log}]")
+    endif()
+    message(STATUS "Reference exit ${code}\n${response}")
+endfunction()
